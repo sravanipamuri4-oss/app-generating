@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Life Sync Pro</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    text-align: center;
+}
+
+header {
+    background: #4CAF50;
+    color: white;
+    padding: 15px;
+}
+
+nav {
+    background: #333;
+    padding: 10px;
+}
+
+nav button {
+    color: white;
+    background: none;
+    border: none;
+    margin: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+section {
+    padding: 20px;
+}
+
+.hidden {
+    display: none;
+}
+
+/* ✅ BACKGROUND FOR ALL SECTIONS */
+#dashboard, #tasks, #wellness, #reports {
+    background-image: url('inside_stressanxietymood.jpg');
+    background-size: cover;
+    background-position: center;
+    min-height: 100vh;
+    position: relative;
+    color: white;
+}
+
+/* Overlay */
+#dashboard::before, #tasks::before, #wellness::before, #reports::before {
+    content: "";
+    position: absolute;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.5);
+}
+
+/* Card styling */
+.card {
+    margin: 10px auto;
+    padding: 15px;
+    width: 320px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #ccc;
+    position: relative;
+    z-index: 1;
+    background: rgba(255,255,255,0.9);
+    color: black;
+}
+
+.task {
+    border: 1px solid #ccc;
+    margin: 10px;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.progress {
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+}
+
+.progress-bar {
+    height: 20px;
+    background: #4CAF50;
+    width: 0%;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+<h1>Life Sync</h1>
+<p>Work • Family • Balance</p>
+</header>
+
+<nav>
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('tasks')">Tasks</button>
+<button onclick="show('wellness')">Wellness</button>
+<button onclick="show('reports')">Reports</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+<div class="card">
+<h2>Dashboard</h2>
+<p>Total Tasks: <span id="totalTasks">0</span></p>
+<p>Completed Tasks: <span id="completedTasks">0</span></p>
+<p>Total Time: <span id="totalTime">0</span> min</p>
+<p>Status: <span id="status">Idle</span></p>
+<p>Current Mood: <span id="currentMood">Not Set</span></p>
+</div>
+</section>
+
+<!-- TASKS -->
+<section id="tasks" class="hidden">
+<div class="card">
+<h2>Task Manager</h2>
+
+<input id="name" placeholder="Task Name"><br>
+<input id="timeInput" type="number" placeholder="Time (min)"><br>
+<textarea id="steps" placeholder="Procedure"></textarea><br>
+
+<button onclick="addTask()">Add Task</button>
+
+<div id="taskList"></div>
+</div>
+</section>
+
+<!-- WELLNESS -->
+<section id="wellness" class="hidden">
+<div class="card">
+<h2>Mood Tracker</h2>
+
+<button onclick="setMood('😊 Happy')">Happy</button>
+<button onclick="setMood('😐 Normal')">Normal</button>
+<button onclick="setMood('😓 Stressed')">Stressed</button>
+
+<p id="moodDisplay"></p>
+</div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="hidden">
+<div class="card">
+<h2>Reports</h2>
+
+<div class="progress">
+<div id="bar" class="progress-bar"></div>
+</div>
+
+<p id="reportText"></p>
+<p id="moodReport"></p>
+</div>
+</section>
+
+<script>
+
+// NAVIGATION
+function show(id){
+document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+// DATA
+let totalTasks=0, completed=0, totalTime=0;
+let currentMood="Not Set";
+
+// BREAK REMINDER
+let breakReminder;
+
+function startBreakReminder(){
+    stopBreakReminder();
+    breakReminder = setInterval(()=>{
+        alert("⏰ 30 minutes completed! Take a short break 😊");
+    }, 30 * 60000);
+}
+
+function stopBreakReminder(){
+    clearInterval(breakReminder);
+}
+
+// ADD TASK
+function addTask(){
+let name=document.getElementById("name").value;
+let time=parseInt(document.getElementById("timeInput").value);
+let steps=document.getElementById("steps").value;
+
+if(!name || !time){
+alert("Enter name & time");
+return;
+}
+
+totalTasks++;
+totalTime+=time;
+updateDashboard();
+
+let div=document.createElement("div");
+div.className="task";
+
+div.innerHTML=`
+<h3>${name}</h3>
+<p>Time: ${time} min</p>
+<p>${steps}</p>
+
+<button onclick="startTaskTimer(this, ${time})">Start</button>
+<button onclick="completeTask(this)">Mark Done</button>
+
+<p class="timerText">Not Started</p>
+`;
+
+document.getElementById("taskList").appendChild(div);
+updateReport();
+}
+
+// TASK TIMER
+function startTaskTimer(btn, minutes){
+let parent = btn.parentElement;
+let display = parent.querySelector(".timerText");
+
+let totalSeconds = minutes * 60;
+
+// start break reminder
+startBreakReminder();
+
+let interval = setInterval(()=>{
+let min = Math.floor(totalSeconds / 60);
+let sec = totalSeconds % 60;
+
+display.innerText = `Time Left: ${min}:${sec<10?'0':''}${sec}`;
+document.getElementById("status").innerText="Working";
+
+totalSeconds--;
+
+if(totalSeconds < 0){
+clearInterval(interval);
+stopBreakReminder();
+
+display.innerText="Completed ⏱️";
+alert("Task time finished!");
+document.getElementById("status").innerText="Idle";
+}
+},1000);
+}
+
+// COMPLETE TASK
+function completeTask(btn){
+btn.parentElement.style.background="#c8f7c5";
+btn.remove();
+completed++;
+updateDashboard();
+updateReport();
+}
+
+// DASHBOARD
+function updateDashboard(){
+document.getElementById("totalTasks").innerText=totalTasks;
+document.getElementById("completedTasks").innerText=completed;
+document.getElementById("totalTime").innerText=totalTime;
+document.getElementById("currentMood").innerText=currentMood;
+}
+
+// MOOD
+function setMood(m){
+currentMood=m;
+document.getElementById("moodDisplay").innerText="Mood: "+m;
+updateDashboard();
+updateReport();
+}
+
+// REPORT
+function updateReport(){
+let percent = totalTasks ? (completed/totalTasks)*100 : 0;
+document.getElementById("bar").style.width=percent+"%";
+
+document.getElementById("reportText").innerText =
+"Completed: "+completed+" / "+totalTasks;
+
+document.getElementById("moodReport").innerText =
+"Latest Mood: "+currentMood;
+}
+
+</script>
+
+</body>
+</html>
